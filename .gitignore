@@ -1,0 +1,21 @@
+.gradle/
+build/
+out/
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.DS_Store
+local.properties
+
+# Test results / coverage
+TestResults/
+build/reports/
+
+# Publishing artifacts
+nupkgs/
+*.asc
+
+# OS
+Thumbs.db

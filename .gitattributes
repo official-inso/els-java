@@ -1,0 +1,16 @@
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.jar binary
+
+*.java   diff=java
+*.kt     diff=kotlin
+*.gradle text
+*.kts    text
+*.toml   text
