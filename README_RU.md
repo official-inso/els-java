@@ -6,20 +6,17 @@
 [Go](https://github.com/official-inso/els-go) и
 [C#](https://github.com/official-inso/els-csharp) SDK.
 
-[English version](README.md)
+> 🇬🇧 [English version → README.md](README.md) &nbsp;•&nbsp; 📚 [Обзор всех SDK → ../README_RU.md](../README_RU.md)
 
 ## Что вы получаете
 
-ELS из коробки даёт админ-панель. Все события из вашего Java приложения
-попадают сюда — с полнотекстовым поиском, фасетной фильтрацией, AI-диагностикой
-и обнаружением регрессий по версиям.
+Каждое событие попадает во встроенную панель с полнотекстовым поиском, фасетной фильтрацией, AI-диагностикой и виджетом регрессий по версиям.
 
-| | |
-|---|---|
-| ![Список логов](https://raw.githubusercontent.com/official-inso/els-go/main/docs/screenshots/01-error-logs-list.png) | ![Карточка события](https://raw.githubusercontent.com/official-inso/els-go/main/docs/screenshots/02-event-detail-info.png) |
-| Виртуальная таблица с сайдбаром фильтров (приложение, окружение, **версия**, источник, уровень, браузер, IP, категория). | Полные метаданные события: время, гео, окружение, **версия приложения**, fingerprint, session. |
-| ![AI-диагностика](https://raw.githubusercontent.com/official-inso/els-go/main/docs/screenshots/03-error-detail-ai.png) | ![Аналитика](https://raw.githubusercontent.com/official-inso/els-go/main/docs/screenshots/04-analytics-dashboard.png) |
-| Stack trace + AI-анализ: что сломалось, где, как чинить. | Хронология, donut'ы, виджет **«Регрессии по версиям»**. |
+![Превью панели ELS](https://raw.githubusercontent.com/official-inso/els-go/main/docs/screenshots/01-error-logs-list.png)
+
+→ **[Полный обзор UI с 4 скриншотами](../README_RU.md#что-вы-получаете)**
+
+Ещё нет API-ключа? **[Зарегистрируйтесь на lk.insoweb.ru](https://lk.insoweb.ru)** — займёт минуту.
 
 ## Пакеты
 
@@ -183,6 +180,221 @@ logger.error("user {} failed", userId, throwable);
 | Сэмплинг без потери critical | `sampleRate=0.1`, `alwaysCaptureCritical=true` (default) |
 | Подписаться на внутренние метрики | `client.addStatsListener(stats -> ...)` |
 
+## Миграция
+
+### С Logback (standalone)
+
+**Было:**
+
+```xml
+<!-- logback.xml -->
+<configuration>
+  <appender name="HTTP" class="ch.qos.logback.classic.net.SocketAppender">
+    <remoteHost>logs.example.com</remoteHost>
+    <port>514</port>
+  </appender>
+  <root level="INFO">
+    <appender-ref ref="HTTP" />
+  </root>
+</configuration>
+```
+
+```java
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+private static final Logger log = LoggerFactory.getLogger(MyClass.class);
+log.info("User {} logged in", userId);
+log.error("Payment failed", ex);
+```
+
+**Стало:**
+
+```java
+// logback.xml менять не обязательно — оставьте ваш Console appender.
+// Добавьте ELS appender программно ИЛИ через logback.xml:
+
+import com.inso.els.slf4j.ElsAppender;
+import com.inso.els.ElsClient;
+import com.inso.els.ElsLevel;
+import ch.qos.logback.classic.LoggerContext;
+import ch.qos.logback.classic.Logger;
+import org.slf4j.LoggerFactory;
+
+ElsClient client = ElsClient.builder()
+    .endpoint("https://api.insoweb.ru/els")
+    .apiKey(System.getenv("ELS_API_KEY"))
+    .appSlug("my-service")
+    .build();
+
+ElsAppender appender = new ElsAppender();
+appender.setContext((LoggerContext) LoggerFactory.getILoggerFactory());
+appender.setClient(client);
+appender.setMinLevel(ElsLevel.INFO);
+appender.start();
+
+((Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME)).addAppender(appender);
+```
+
+| Logback | ELS | Заметки |
+|---|---|---|
+| `<appender class="...">` | `ElsAppender` | Один appender в сторону ELS |
+| `<root level="INFO">` | `appender.setMinLevel(ElsLevel.INFO)` | То же |
+| `RollingFileAppender` | Server-side retention | Ротация файлов — вне scope |
+| MDC (`MDC.put`) | `client.user(...)` или `child.with(meta)` | |
+| Layouts / encoders | Всегда JSON на проводе | Формат не настраивается |
+
+**Подводные камни:**
+
+- `ConsoleAppender` оставьте для локального dev — ELS это удалённый sink, не замена stdout.
+- `AsyncAppender` не нужен: SDK async по умолчанию.
+
+---
+
+### С Log4j2
+
+**Было:**
+
+```xml
+<!-- log4j2.xml -->
+<Configuration>
+  <Appenders>
+    <Http name="Http" url="https://logs.example.com/ingest" />
+  </Appenders>
+  <Loggers>
+    <Root level="info"><AppenderRef ref="Http" /></Root>
+  </Loggers>
+</Configuration>
+```
+
+```java
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+private static final Logger log = LogManager.getLogger();
+log.info("User {} logged in", userId);
+log.error("Payment failed", ex);
+```
+
+**Стало:** прокиньте Log4j2 через SLF4J (`log4j-to-slf4j`), затем подключите `ElsAppender` как выше. Call-сайты менять не нужно.
+
+```xml
+<dependency>
+  <groupId>org.apache.logging.log4j</groupId>
+  <artifactId>log4j-to-slf4j</artifactId>
+</dependency>
+<dependency>
+  <groupId>io.github.official-inso</groupId>
+  <artifactId>els-slf4j</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+| Log4j2 | ELS | Заметки |
+|---|---|---|
+| `LogManager.getLogger()` | `LoggerFactory.getLogger()` | Или Log4j API через `log4j-to-slf4j` |
+| Log4j2-appenders | `ElsAppender` через SLF4J | Мост через SLF4J — минимум изменений |
+| ThreadContext (`ThreadContext.put`) | `client.user(...)` или `child.with(meta)` | |
+| `RollingFileAppender` | Server-side retention | Вне scope |
+
+**Подводные камни:**
+
+- Не смешивайте «Log4j-binding-to-SLF4J» и «SLF4J-binding-to-Log4j» — выбирайте одно направление.
+- Log4j2 async loggers не нужны; ELS async по умолчанию.
+
+---
+
+### С чистого SLF4J
+
+Вы уже используете SLF4J — добавьте только мост.
+
+**Было:**
+
+```java
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+private static final Logger log = LoggerFactory.getLogger(MyClass.class);
+log.info("User {} logged in", userId);
+```
+
+**Стало:** добавьте `els-slf4j` и подключите `ElsAppender` (см. раздел Logback). Изменений в call-сайтах не нужно.
+
+```xml
+<dependency>
+  <groupId>io.github.official-inso</groupId>
+  <artifactId>els-slf4j</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+| SLF4J | ELS | Заметки |
+|---|---|---|
+| `LoggerFactory.getLogger(X.class)` | без изменений | Drop-in |
+| `log.info(template, args)` | без изменений | Авто-роутинг в ELS через `ElsAppender` |
+| MDC | без изменений в коде | MDC-ключи мапьте в meta через небольшую обёртку, если нужно на проводе |
+
+**Подводные камни:**
+
+- Несколько SLF4J-bindings в classpath дают warning на старте — оставьте один (Logback) и положите `els-slf4j` рядом.
+
+---
+
+### С sentry-java
+
+**Было:**
+
+```java
+import io.sentry.Sentry;
+import io.sentry.SentryOptions;
+
+Sentry.init(options -> {
+    options.setDsn("https://public@sentry.example.com/1");
+    options.setEnvironment("production");
+    options.setRelease("1.2.3");
+});
+
+Sentry.captureException(ex);
+Sentry.captureMessage("payment timeout");
+Sentry.setUser(new User() {{ setId("42"); }});
+```
+
+**Стало:**
+
+```java
+import com.inso.els.ElsClient;
+import com.inso.els.ElsLevel;
+import com.inso.els.UserContext;
+
+ElsClient client = ElsClient.builder()
+    .endpoint("https://api.insoweb.ru/els")
+    .apiKey(System.getenv("ELS_API_KEY"))
+    .appSlug("my-service")
+    .deploymentEnv("PRODUCTION")
+    .appVersion("1.2.3")
+    .build();
+
+client.setUser(new UserContext("42", null, null, null));
+client.captureError(ex, "/api/pay");
+client.captureMessage("payment timeout", ElsLevel.WARNING, "/api/pay");
+```
+
+| Sentry | ELS | Заметки |
+|---|---|---|
+| `Dsn` | `endpoint` + `apiKey` + `appSlug` | Три явных поля |
+| `setEnvironment` | `deploymentEnv` | Фиксированный enum |
+| `setRelease` | `appVersion` | Любая строка ≤128 |
+| `captureException(ex)` | `client.captureError(ex)` | |
+| `captureMessage(msg)` | `client.captureMessage(msg, level, url)` | |
+| `setUser(...)` | `client.setUser(new UserContext(...))` | |
+| `BeforeSendCallback` | `ElsOptions.beforeSend(...)` / `beforeSendAsync(...)` | |
+| Performance / tracing | не предоставляется | ELS — про логи |
+| Source maps / SCM | не предоставляется | Парьте с другим инструментом |
+
+**Подводные камни:**
+
+- Spring-интеграция Sentry (`sentry-spring-boot-starter`) оборачивает Spring exception resolver. Замените на `els-spring-boot-starter` — starter подставит эквивалентный `HandlerExceptionResolver`.
+- Breadcrumbs аналога не имеют — используйте `child(...)` per request.
+
+---
+
 ## Примеры
 
 - [Минимальный quick-start (EN)](examples/en/minimal-quickstart) / [(RU)](examples/ru/minimal-quickstart)
@@ -195,6 +407,54 @@ logger.error("user {} failed", userId, throwable);
 ## Справочник полей
 
 См. [docs/FIELDS.md](docs/FIELDS.md) (EN) и [docs/FIELDS_RU.md](docs/FIELDS_RU.md) (RU).
+
+## Почему ELS
+
+ELS для JVM — сфокусированный SaaS для логирования, а не observability-комбайн. Оптимизирован под скорость захвата, AI-диагностику и дешевизну интеграции.
+
+- **Меньше веса.** `els-core` без runtime-зависимостей — один jar, без relocations.
+- **Ноль внешних API.** Только `POST /errors[/batch]` и `GET /health`.
+- **AI-диагностика** на каждом stack trace, из коробки — без аддонов.
+- **5 минут интеграции.** Один Maven-coordinate, один бин — готово.
+- **Прозрачные тарифы.** Цены в личном кабинете.
+
+| Возможность | ELS | Sentry | Datadog | Loki | LogRocket |
+|---|---|---|---|---|---|
+| AI на stack-trace | Встроено | Платный аддон | Платный аддон | Нет | Нет |
+| Zero-dep SDK | Да | Нет | Нет | Нет | Нет |
+| Free-tier retention | 24ч | 30д (лимит) | Только триал | Self-cost | 3–30д |
+| Время setup | ~5 мин | 10–20 мин | 30–60 мин | Часы | 10–20 мин |
+
+ELS **не предоставляет**: full APM / tracing, source-map upload, session replay, frontend RUM, метрики инфраструктуры. Парьте с Grafana / Datadog или оставляйте Sentry, если критично.
+
+→ **Регистрация на [lk.insoweb.ru](https://lk.insoweb.ru)** для API-ключа.
+
+## Другие ELS SDK
+
+Тот же wire-формат, та же панель — выбирайте по стеку.
+
+**JVM** (этот репо)
+- `io.github.official-inso:els-core` — основной SDK
+- `io.github.official-inso:els-spring-boot-starter` — Spring Boot 3 auto-config
+- `io.github.official-inso:els-slf4j` — Logback appender
+
+**Node.js**
+- [`@inso_web/els-client`](../js/README_RU.md) — базовый TS / Node / browser клиент
+- [`@inso_web/els-express`](../express/README_RU.md) — Express middleware
+- [`@inso_web/els-next`](../next/README_RU.md) — хелперы Next.js
+- [`@inso_web/els-nest`](../nest/README_RU.md) — NestJS module
+- [`@inso_web/els-react`](../react/README_RU.md) — React Provider, hooks, ErrorBoundary
+- [`@inso_web/els-vue`](../vue/README_RU.md) — Vue 3 plugin
+
+**Другие стеки**
+- [`Inso.Els`](../csharp/README_RU.md) — .NET (Core + ASP.NET Core + ILogger)
+- [`github.com/official-inso/els-go`](../els-go/README_RU.md) — Go
+
+→ **Обзор и сравнение:** [../README_RU.md](../README_RU.md) · [github.com/official-inso/els-go/blob/main/sdks/README_RU.md](https://github.com/official-inso/els-go/blob/main/sdks/README_RU.md)
+
+## Тарифы
+
+Free-тариф — **хранение логов 24 часа**. Полный прайс на **[lk.insoweb.ru](https://lk.insoweb.ru)**.
 
 ## Публикация на Maven Central
 
