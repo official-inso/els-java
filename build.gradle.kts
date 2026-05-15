@@ -16,10 +16,10 @@ allprojects {
 subprojects {
     apply(plugin = "java-library")
 
-    extensions.configure<JavaPluginExtension> {
-        withSourcesJar()
-        withJavadocJar()
-    }
+    // Note: sources/javadoc jars for `els-*` modules are produced by the
+    // vanniktech-maven-publish plugin (it adds them automatically when
+    // publishing is configured), so we don't add them via JavaPluginExtension
+    // here to avoid duplicate-artifact errors.
 
     tasks.withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
@@ -57,7 +57,12 @@ subprojects {
 
         extensions.configure<MavenPublishBaseExtension> {
             publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL, automaticRelease = true)
-            signAllPublications()
+            // Sign only when a key is provided (release workflow). Local
+            // `publishToMavenLocal` and CI builds without signing secrets skip
+            // it so contributors can inspect generated POMs without GPG.
+            if (project.findProperty("signingInMemoryKey") != null) {
+                signAllPublications()
+            }
             coordinates(group.toString(), name, version.toString())
 
             pom {

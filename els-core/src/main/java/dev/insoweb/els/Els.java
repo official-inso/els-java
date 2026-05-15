@@ -35,10 +35,25 @@ public final class Els {
 
     private static final AtomicReference<ElsClient> CURRENT = new AtomicReference<>();
     private static final AtomicBoolean SHUTDOWN_HOOK_REGISTERED = new AtomicBoolean(false);
+    private static final AtomicBoolean WARNED_BEFORE_INIT = new AtomicBoolean(false);
     private static final Set<ClientReplacedListener> REPLACED_LISTENERS =
             java.util.Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     private Els() {
+    }
+
+    private static ElsClient activeOrWarn() {
+        ElsClient c = CURRENT.get();
+        if (c == null && WARNED_BEFORE_INIT.compareAndSet(false, true)) {
+            // Capture-before-init is the #1 silent foot-gun. Print exactly
+            // once to stderr so the developer sees their mistake instead of
+            // wondering why nothing appears on the dashboard.
+            System.err.println(
+                    "[els] WARN: capture method called before Els.init(...). "
+                            + "Events are dropped until init is called. "
+                            + "See https://github.com/official-inso/els-java#quick-start");
+        }
+        return c;
     }
 
     /** Listener for hot-replace events ({@link #init(ElsOptions)} after a previous client exists). */
@@ -102,63 +117,96 @@ public final class Els {
     // ---- Capture proxies ----
 
     public static void captureError(Throwable exception) {
-        ElsClient c = current(); if (c != null) c.captureError(exception);
+        ElsClient c = activeOrWarn(); if (c != null) c.captureError(exception);
     }
 
     public static void captureError(Throwable exception, String url) {
-        ElsClient c = current(); if (c != null) c.captureError(exception, url);
+        ElsClient c = activeOrWarn(); if (c != null) c.captureError(exception, url);
     }
 
     public static void captureError(Throwable exception, String url, ElsLevel level) {
-        ElsClient c = current(); if (c != null) c.captureError(exception, url, level);
+        ElsClient c = activeOrWarn(); if (c != null) c.captureError(exception, url, level);
     }
 
     public static void captureError(Throwable exception, String url, ElsLevel level, Map<String, Object> meta) {
-        ElsClient c = current(); if (c != null) c.captureError(exception, url, level, meta);
+        ElsClient c = activeOrWarn(); if (c != null) c.captureError(exception, url, level, meta);
     }
 
     public static void captureError(Throwable exception, CaptureOptions options) {
-        ElsClient c = current(); if (c != null) c.captureError(exception, options);
+        ElsClient c = activeOrWarn(); if (c != null) c.captureError(exception, options);
     }
 
     public static void captureMessage(String message, ElsLevel level) {
-        ElsClient c = current(); if (c != null) c.captureMessage(message, level);
+        ElsClient c = activeOrWarn(); if (c != null) c.captureMessage(message, level);
     }
 
     public static void captureMessage(String message, ElsLevel level, String url) {
-        ElsClient c = current(); if (c != null) c.captureMessage(message, level, url);
+        ElsClient c = activeOrWarn(); if (c != null) c.captureMessage(message, level, url);
     }
 
     public static void captureMessage(String message, ElsLevel level, String url, Map<String, Object> meta) {
-        ElsClient c = current(); if (c != null) c.captureMessage(message, level, url, meta);
+        ElsClient c = activeOrWarn(); if (c != null) c.captureMessage(message, level, url, meta);
     }
 
     public static void captureMessage(String message, ElsLevel level, CaptureOptions options) {
-        ElsClient c = current(); if (c != null) c.captureMessage(message, level, options);
+        ElsClient c = activeOrWarn(); if (c != null) c.captureMessage(message, level, options);
     }
 
     public static void captureEntry(ErrorEntry entry) {
-        ElsClient c = current(); if (c != null) c.captureEntry(entry);
+        ElsClient c = activeOrWarn(); if (c != null) c.captureEntry(entry);
     }
 
     public static CompletableFuture<Void> sendAsync(Throwable exception) {
-        ElsClient c = current();
+        ElsClient c = activeOrWarn();
         return c != null ? c.sendAsync(exception) : CompletableFuture.completedFuture(null);
     }
 
     public static CompletableFuture<Void> sendAsync(Throwable exception, CaptureOptions options) {
-        ElsClient c = current();
+        ElsClient c = activeOrWarn();
         return c != null ? c.sendAsync(exception, options) : CompletableFuture.completedFuture(null);
     }
 
     public static CompletableFuture<Void> flushAsync() {
-        ElsClient c = current();
+        ElsClient c = activeOrWarn();
         return c != null ? c.flushAsync() : CompletableFuture.completedFuture(null);
     }
 
     public static CompletableFuture<Void> flushAsync(Duration timeout) {
-        ElsClient c = current();
+        ElsClient c = activeOrWarn();
         return c != null ? c.flushAsync(timeout) : CompletableFuture.completedFuture(null);
+    }
+
+    /** Non-throwing health probe. Returns a failure {@link ElsHealthResult} when no client is active. */
+    public static CompletableFuture<ElsHealthResult> tryHealthAsync() {
+        ElsClient c = activeOrWarn();
+        return c != null
+                ? c.tryHealthAsync()
+                : CompletableFuture.completedFuture(ElsHealthResult.failure(null, Duration.ZERO, "Els.init() was not called"));
+    }
+
+    /** Synchronous {@link #tryHealthAsync()}. */
+    public static ElsHealthResult tryHealth() {
+        return tryHealthAsync().join();
+    }
+
+    /** Synchronous {@link #sendAsync(Throwable)} for batch/CLI tools that don't want futures. */
+    public static void send(Throwable exception) {
+        sendAsync(exception).join();
+    }
+
+    /** Synchronous {@link #sendAsync(Throwable, CaptureOptions)} for batch/CLI tools. */
+    public static void send(Throwable exception, CaptureOptions options) {
+        sendAsync(exception, options).join();
+    }
+
+    /** Synchronous {@link #flushAsync()} for batch/CLI tools. */
+    public static void flush() {
+        flushAsync().join();
+    }
+
+    /** Synchronous {@link #flushAsync(Duration)} for batch/CLI tools. */
+    public static void flush(Duration timeout) {
+        flushAsync(timeout).join();
     }
 
     /**

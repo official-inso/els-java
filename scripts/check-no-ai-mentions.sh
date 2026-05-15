@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Guard against AI / assistant attribution leaking into the C# SDK repository.
+# Guard against AI / assistant attribution leaking into the Java SDK repository.
 # Exits non-zero when a forbidden pattern is found in a tracked file.
 
 set -euo pipefail

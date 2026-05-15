@@ -67,6 +67,26 @@ public final class CaptureOptions {
 
     public static Builder builder() { return new Builder(); }
 
+    /** Shorthand for {@code builder().url(url).build()}. */
+    public static CaptureOptions of(String url) {
+        return builder().url(url).build();
+    }
+
+    /** Shorthand for {@code builder().url(url).level(level).build()}. */
+    public static CaptureOptions of(String url, ElsLevel level) {
+        return builder().url(url).level(level).build();
+    }
+
+    /** Shorthand for {@code builder().url(url).level(level).meta(meta).build()}. */
+    public static CaptureOptions of(String url, ElsLevel level, Map<String, Object> meta) {
+        return builder().url(url).level(level).meta(meta).build();
+    }
+
+    /** Shorthand for {@code builder().level(level).build()} — when only the level matters. */
+    public static CaptureOptions withLevel(ElsLevel level) {
+        return builder().level(level).build();
+    }
+
     public Builder toBuilder() {
         Builder b = new Builder();
         b.url = this.url;

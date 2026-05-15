@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Mirrors sdks/csharp/ from the monorepo to the standalone GitHub repository
+# Mirrors sdks/java/ from the monorepo to the standalone GitHub repository
 # https://github.com/official-inso/els-java.
 #
 # Strategy: copy the working tree into a fresh worktree of the target repo,
-# strip commit trailers that mention AI assistants, run the hygiene check,
-# then push.
+# run the hygiene check, then push.
 #
 # Usage:
 #   ./scripts/mirror-to-github.sh [--dry-run]
@@ -12,7 +11,7 @@
 # Requires:
 #   - git, rsync
 #   - SSH access to git@github.com:official-inso/els-java.git
-#   - this script run from sdks/csharp/
+#   - this script run from sdks/java/
 
 set -euo pipefail
 
@@ -48,10 +47,11 @@ git clone --depth=20 "$REMOTE" "$WORKDIR/els-java" || {
 echo "==> Syncing files"
 rsync -a --delete \
   --exclude '.git/' \
-  --exclude 'bin/' \
-  --exclude 'obj/' \
-  --exclude 'TestResults/' \
-  --exclude '*.user' \
+  --exclude '.gradle/' \
+  --exclude 'build/' \
+  --exclude '**/build/' \
+  --exclude '.idea/' \
+  --exclude '*.iml' \
   --exclude '.DS_Store' \
   "$HERE/" "$WORKDIR/els-java/"
 

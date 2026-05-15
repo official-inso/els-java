@@ -31,6 +31,9 @@ public interface ElsClient extends AutoCloseable {
     /** Sets the user context. Pass {@code null} to clear. Thread-safe. */
     void setUser(UserContext user);
 
+    /** Clears the user context. Equivalent to {@code setUser(null)}. */
+    default void clearUser() { setUser(null); }
+
     /** Snapshot of runtime metrics. */
     ElsStats stats();
 
@@ -93,6 +96,18 @@ public interface ElsClient extends AutoCloseable {
     /** Sends a pre-built entry with options. */
     CompletableFuture<Void> sendEntryAsync(ErrorEntry entry, CaptureOptions options);
 
+    /** Blocking wrapper around {@link #sendAsync(Throwable)} for CLI / batch jobs that don't want futures. */
+    default void send(Throwable exception) { sendAsync(exception).join(); }
+
+    /** Blocking wrapper around {@link #sendAsync(Throwable, CaptureOptions)}. */
+    default void send(Throwable exception, CaptureOptions options) { sendAsync(exception, options).join(); }
+
+    /** Blocking wrapper around {@link #sendEntryAsync(ErrorEntry)}. */
+    default void sendEntry(ErrorEntry entry) { sendEntryAsync(entry).join(); }
+
+    /** Blocking wrapper around {@link #sendEntryAsync(ErrorEntry, CaptureOptions)}. */
+    default void sendEntry(ErrorEntry entry, CaptureOptions options) { sendEntryAsync(entry, options).join(); }
+
     // ---------------------------------------------------------------------
     // Health probes
     // ---------------------------------------------------------------------
@@ -103,6 +118,12 @@ public interface ElsClient extends AutoCloseable {
     /** Non-throwing variant. Returns a structured result. */
     CompletableFuture<ElsHealthResult> tryHealthAsync();
 
+    /** Blocking wrapper around {@link #healthAsync()}. Throws on failure. */
+    default void health() { healthAsync().join(); }
+
+    /** Blocking wrapper around {@link #tryHealthAsync()}. Never throws. */
+    default ElsHealthResult tryHealth() { return tryHealthAsync().join(); }
+
     // ---------------------------------------------------------------------
     // Lifecycle
     // ---------------------------------------------------------------------
@@ -112,6 +133,12 @@ public interface ElsClient extends AutoCloseable {
 
     /** Drains the in-memory queue with a custom timeout. */
     CompletableFuture<Void> flushAsync(Duration timeout);
+
+    /** Blocking wrapper around {@link #flushAsync()}. */
+    default void flush() { flushAsync().join(); }
+
+    /** Blocking wrapper around {@link #flushAsync(Duration)}. */
+    default void flush(Duration timeout) { flushAsync(timeout).join(); }
 
     /**
      * Stops the worker, drains pending entries, attempts a final send, and persists

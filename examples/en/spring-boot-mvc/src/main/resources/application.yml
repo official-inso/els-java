@@ -1,0 +1,21 @@
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+els:
+  endpoint: ${ELS_ENDPOINT:https://api.insoweb.ru/els}
+  api-key: ${ELS_API_KEY:your-api-key}
+  app-slug: spring-mvc-demo
+  deployment-env: ${SPRING_PROFILES_ACTIVE:DEVELOPMENT}
+  min-level: warning
+  max-buffer-file-size: 50MB
+  middleware:
+    mode: CAPTURE_AND_RETHROW
+    level: critical
+  health:
+    timeout: PT2S

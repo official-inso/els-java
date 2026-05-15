@@ -207,15 +207,35 @@ public final class ElsOptions {
     /**
      * Normalizes the options (applies defaults to non-positive numeric
      * fields, trims trailing slash from endpoint, clamps {@code sampleRate}).
-     * Throws {@link ElsConfigurationException} when required fields are
-     * missing.
+     * Throws {@link ElsConfigurationException} listing <em>every</em> missing
+     * required field or malformed value at once — callers don't have to
+     * re-run the build/fix loop multiple times.
      */
     public ElsOptions normalize() {
-        if (isBlank(endpoint)) throw new ElsConfigurationException("ElsOptions.endpoint is required.");
-        if (isBlank(apiKey)) throw new ElsConfigurationException("ElsOptions.apiKey is required.");
+        List<String> issues = new ArrayList<>();
+        if (isBlank(endpoint)) issues.add("endpoint is required");
+        if (isBlank(apiKey)) issues.add("apiKey is required");
+        if (!isBlank(endpoint)) {
+            try {
+                URI uri = new URI(endpoint);
+                if (uri.getScheme() == null || uri.getHost() == null) {
+                    issues.add("endpoint '" + endpoint + "' is not a valid absolute URI");
+                }
+            } catch (URISyntaxException e) {
+                issues.add("endpoint '" + endpoint + "' is not a valid URI: " + e.getMessage());
+            }
+        }
+        if (!Double.isNaN(sampleRate) && (sampleRate < 0.0 || sampleRate > 1.0)) {
+            issues.add("sampleRate must be in [0.0, 1.0] (got " + sampleRate + ")");
+        }
+        if (appVersion != null && appVersion.length() > 128) {
+            issues.add("appVersion must be at most 128 characters (got " + appVersion.length() + ")");
+        }
+        if (!issues.isEmpty()) {
+            throw new ElsConfigurationException("Invalid ElsOptions: " + String.join("; ", issues) + ".");
+        }
 
-        double sample = sampleRate;
-        if (Double.isNaN(sample) || sample < 0.0 || sample > 1.0) sample = 1.0;
+        double sample = Double.isNaN(sampleRate) ? 1.0 : sampleRate;
 
         return toBuilder()
                 .endpoint(stripTrailingSlash(endpoint))
