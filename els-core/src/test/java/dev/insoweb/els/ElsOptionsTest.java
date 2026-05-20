@@ -23,7 +23,7 @@ class ElsOptionsTest {
     void validate_reportsMissingRequired() {
         ElsOptions opts = ElsOptions.builder().build();
         List<String> issues = opts.validate();
-        assertThat(issues).anyMatch(s -> s.contains("endpoint"));
+        // endpoint is hardcoded now — only apiKey is required.
         assertThat(issues).anyMatch(s -> s.contains("apiKey"));
     }
 
@@ -49,10 +49,10 @@ class ElsOptionsTest {
     }
 
     @Test
-    void normalize_throwsOnMissingEndpoint() {
-        assertThatThrownBy(() -> ElsOptions.builder().apiKey("k").build().normalize())
+    void normalize_throwsOnMissingApiKey() {
+        assertThatThrownBy(() -> ElsOptions.builder().build().normalize())
                 .isInstanceOf(ElsConfigurationException.class)
-                .hasMessageContaining("endpoint");
+                .hasMessageContaining("apiKey");
     }
 
     @Test
@@ -82,11 +82,11 @@ class ElsOptionsTest {
 
     @Test
     void normalize_listsAllProblemsAtOnce() {
-        // Missing endpoint AND apiKey — message must mention both, so the
-        // developer fixes them in one pass instead of two.
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ElsOptions.builder().build().normalize())
+        // endpoint is hardcoded; a bad sampleRate plus missing apiKey must
+        // both be reported in one pass instead of two.
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ElsOptions.builder().sampleRate(5.0).build().normalize())
                 .isInstanceOf(ElsConfigurationException.class)
-                .hasMessageContaining("endpoint")
+                .hasMessageContaining("sampleRate")
                 .hasMessageContaining("apiKey");
     }
 

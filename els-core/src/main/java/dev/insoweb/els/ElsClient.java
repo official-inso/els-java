@@ -10,7 +10,6 @@ import java.util.concurrent.CompletableFuture;
  * <p>Typical lifecycle:</p>
  * <pre>{@code
  * try (ElsClient client = ElsClient.builder()
- *         .endpoint("https://api.insoweb.ru/els")
  *         .apiKey("...")
  *         .appSlug("my-service")
  *         .build()) {
@@ -172,7 +171,7 @@ public interface ElsClient extends AutoCloseable {
         return new ElsClientImpl(options);
     }
 
-    /** Fluent builder. Required: {@link Builder#endpoint(String)}, {@link Builder#apiKey(String)}. */
+    /** Fluent builder. Required: {@link Builder#apiKey(String)}. Endpoint is hardcoded. */
     static Builder builder() {
         return new Builder();
     }

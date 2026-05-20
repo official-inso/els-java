@@ -14,14 +14,33 @@ import java.util.function.Function;
 
 /**
  * Configuration for an {@link ElsClient}. Immutable; construct via
- * {@link #builder()}. All defaults are set; only {@link #endpoint()} and
- * {@link #apiKey()} are required.
+ * {@link #builder()}. All defaults are set; only {@link #apiKey()} is
+ * required. The ELS endpoint is hardcoded ({@value #DEFAULT_ENDPOINT}) and
+ * does not need to be configured.
  */
 public final class ElsOptions {
 
+    /** Hardcoded ELS endpoint. Callers do not need to set it. */
+    public static final String DEFAULT_ENDPOINT = "https://api.insoweb.ru/els";
+
+    /**
+     * Resolves the endpoint: always {@link #DEFAULT_ENDPOINT}. Internal
+     * (undocumented) override via system property {@code els.endpoint} or env
+     * {@code ELS_ENDPOINT} — for tests and self-hosted installs only, not part
+     * of the public API.
+     */
+    static String resolveEndpoint() {
+        String prop = System.getProperty("els.endpoint");
+        if (prop != null && !prop.trim().isEmpty()) return prop;
+        String env = System.getenv("ELS_ENDPOINT");
+        if (env != null && !env.trim().isEmpty()) return env;
+        return DEFAULT_ENDPOINT;
+    }
+
     // --- Required ---
-    private final String endpoint;
     private final String apiKey;
+    // Endpoint is hardcoded (see DEFAULT_ENDPOINT); kept internal for transport.
+    private final String endpoint;
 
     // --- Identity ---
     private final String appSlug;
@@ -173,7 +192,6 @@ public final class ElsOptions {
      */
     public List<String> validate() {
         List<String> issues = new ArrayList<>();
-        if (isBlank(endpoint)) issues.add("endpoint is required.");
         if (isBlank(apiKey)) issues.add("apiKey is required.");
         if (!isBlank(endpoint)) {
             try {
@@ -213,7 +231,6 @@ public final class ElsOptions {
      */
     public ElsOptions normalize() {
         List<String> issues = new ArrayList<>();
-        if (isBlank(endpoint)) issues.add("endpoint is required");
         if (isBlank(apiKey)) issues.add("apiKey is required");
         if (!isBlank(endpoint)) {
             try {
@@ -266,7 +283,7 @@ public final class ElsOptions {
     }
 
     public static final class Builder {
-        private String endpoint = "";
+        private String endpoint = resolveEndpoint();
         private String apiKey = "";
         private String appSlug;
         private String deploymentEnv;

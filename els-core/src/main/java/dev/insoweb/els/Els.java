@@ -19,7 +19,6 @@ import java.util.concurrent.atomic.AtomicReference;
  * <p>Lifecycle:</p>
  * <pre>{@code
  * Els.init(ElsOptions.builder()
- *     .endpoint("https://api.insoweb.ru/els")
  *     .apiKey(System.getenv("ELS_API_KEY"))
  *     .appSlug("my-tool")
  *     .build());
