@@ -14,7 +14,6 @@ import java.time.Duration;
  * <p>Example {@code application.yml}:</p>
  * <pre>{@code
  * els:
- *   endpoint: https://api.insoweb.ru/els
  *   api-key: ${ELS_API_KEY:}
  *   app-slug: my-service
  *   min-level: warning
@@ -24,7 +23,6 @@ import java.time.Duration;
 @ConfigurationProperties(prefix = "els")
 public class ElsProperties {
 
-    private String endpoint;
     private String apiKey;
     private String appSlug;
     private String deploymentEnv;
@@ -85,8 +83,6 @@ public class ElsProperties {
         public void setTimeout(Duration timeout) { this.timeout = timeout; }
     }
 
-    public String getEndpoint() { return endpoint; }
-    public void setEndpoint(String endpoint) { this.endpoint = endpoint; }
     public String getApiKey() { return apiKey; }
     public void setApiKey(String apiKey) { this.apiKey = apiKey; }
     public String getAppSlug() { return appSlug; }
@@ -133,7 +129,6 @@ public class ElsProperties {
     /** Builds an {@link ElsOptions} from the bound properties. */
     public ElsOptions toElsOptions() {
         ElsOptions.Builder b = ElsOptions.builder();
-        if (endpoint != null) b.endpoint(endpoint);
         if (apiKey != null) b.apiKey(apiKey);
         if (appSlug != null) b.appSlug(appSlug);
         if (deploymentEnv != null) b.deploymentEnv(deploymentEnv);

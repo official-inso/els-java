@@ -43,7 +43,6 @@ programmatic setup:
 
 ```xml
 <appender name="ELS" class="dev.insoweb.els.slf4j.ElsAppender">
-    <endpoint>https://api.insoweb.ru/els</endpoint>
     <apiKey>${ELS_API_KEY}</apiKey>
     <appSlug>my-service</appSlug>
     <minLevel>WARNING</minLevel>
@@ -53,7 +52,7 @@ programmatic setup:
 </root>
 ```
 
-When `endpoint`/`apiKey` are set in XML, the appender owns the `ElsClient`
+When `apiKey` is set in XML, the appender owns the `ElsClient`
 lifecycle and closes it on `LoggerContext` stop.
 
 ## Links
@@ -107,7 +106,6 @@ Appender умеет сам создавать `ElsClient` из XML — прог�
 
 ```xml
 <appender name="ELS" class="dev.insoweb.els.slf4j.ElsAppender">
-    <endpoint>https://api.insoweb.ru/els</endpoint>
     <apiKey>${ELS_API_KEY}</apiKey>
     <appSlug>my-service</appSlug>
     <minLevel>WARNING</minLevel>
@@ -117,7 +115,7 @@ Appender умеет сам создавать `ElsClient` из XML — прог�
 </root>
 ```
 
-Когда `endpoint`/`apiKey` заданы в XML, appender владеет жизненным циклом
+Когда `apiKey` задан в XML, appender владеет жизненным циклом
 `ElsClient` и закрывает его при остановке `LoggerContext`.
 
 ## Ссылки

@@ -33,11 +33,13 @@ class ElsClientTest {
     void setUp() throws Exception {
         server = new WireMockServer(wireMockConfig().dynamicPort());
         server.start();
+        System.setProperty("els.endpoint", server.baseUrl());
         tmpDir = Files.createTempDirectory("els-test-");
     }
 
     @AfterEach
     void tearDown() throws Exception {
+        System.clearProperty("els.endpoint");
         server.stop();
         deleteRecursively(tmpDir.toFile());
     }
@@ -204,7 +206,6 @@ class ElsClientTest {
     @Test
     void quickStart_builderAndStatsSnapshot() {
         try (ElsClient client = ElsClient.builder()
-                .endpoint(server.baseUrl())
                 .apiKey("k")
                 .appSlug("svc")
                 .bufferDir(tmpDir.toString())

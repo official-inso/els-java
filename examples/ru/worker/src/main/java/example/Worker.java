@@ -18,7 +18,6 @@ public final class Worker {
 
     public static void main(String[] args) throws InterruptedException {
         ElsClient client = ElsClient.builder()
-                .endpoint(envOr("ELS_ENDPOINT", "https://api.insoweb.ru/els"))
                 .apiKey(envOr("ELS_API_KEY", "ваш-api-ключ"))
                 .appSlug("worker-demo")
                 .build();

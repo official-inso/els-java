@@ -19,7 +19,6 @@ import java.util.Map;
 public final class Basic {
     public static void main(String[] args) {
         ElsOptions options = ElsOptions.builder()
-                .endpoint(envOr("ELS_ENDPOINT", "https://api.insoweb.ru/els"))
                 .apiKey(envOr("ELS_API_KEY", "ваш-api-ключ"))
                 .appSlug("basic-demo")
                 .deploymentEnv("PRODUCTION")

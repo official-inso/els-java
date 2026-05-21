@@ -50,7 +50,7 @@ final class ElsClientImpl implements ElsClient {
         if (rawOptions == null) throw new IllegalArgumentException("options must not be null");
         this.options = rawOptions.normalize();
         this.debug = new DebugLog(this.options);
-        this.transport = new HttpTransport(this.options, this.debug);
+        this.transport = new HttpTransport(this.options, this.options.endpoint(), this.debug);
         this.diskBuffer = new DiskBuffer(this.options, this.debug);
         this.enricher = new EntryEnricher(this.options, sessionId::get, user::get);
         this.worker = new BackgroundWorker(

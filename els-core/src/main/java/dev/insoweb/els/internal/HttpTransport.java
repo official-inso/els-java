@@ -42,12 +42,14 @@ public final class HttpTransport {
     }
 
     private final ElsOptions options;
+    private final String endpoint;
     private final HttpClient http;
     private final DebugLog debug;
     private final Random random = new Random();
 
-    public HttpTransport(ElsOptions options, DebugLog debug) {
+    public HttpTransport(ElsOptions options, String endpoint, DebugLog debug) {
         this.options = options;
+        this.endpoint = endpoint;
         this.debug = debug;
         this.http = options.httpClient() != null
                 ? options.httpClient()
@@ -67,7 +69,7 @@ public final class HttpTransport {
     }
 
     public CompletableFuture<Void> healthAsync() {
-        HttpRequest req = HttpRequest.newBuilder(URI.create(options.endpoint() + HEALTH_ENDPOINT))
+        HttpRequest req = HttpRequest.newBuilder(URI.create(endpoint + HEALTH_ENDPOINT))
                 .timeout(options.timeout())
                 .header("User-Agent", USER_AGENT)
                 .GET()
@@ -97,7 +99,7 @@ public final class HttpTransport {
     }
 
     private CompletableFuture<Void> doWithRetryAsync(String path, byte[] payload) {
-        URI url = URI.create(options.endpoint() + path);
+        URI url = URI.create(endpoint + path);
         return attempt(url, payload, 0, new AtomicReference<>());
     }
 

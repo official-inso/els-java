@@ -20,7 +20,7 @@ import org.springframework.context.annotation.Configuration;
  */
 @AutoConfiguration
 @EnableConfigurationProperties(ElsProperties.class)
-@ConditionalOnProperty(prefix = "els", name = {"endpoint", "api-key"})
+@ConditionalOnProperty(prefix = "els", name = "api-key")
 public class ElsAutoConfiguration {
 
     @Bean(destroyMethod = "close")

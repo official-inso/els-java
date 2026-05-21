@@ -14,21 +14,14 @@ import java.util.function.Function;
 
 /**
  * Configuration for an {@link ElsClient}. Immutable; construct via
- * {@link #builder()}. All defaults are set; only {@link #apiKey()} is
- * required. The ELS endpoint is hardcoded ({@value #DEFAULT_ENDPOINT}) and
- * does not need to be configured.
+ * {@link #builder()}. All defaults are set; only {@link #apiKey()} is required.
  */
 public final class ElsOptions {
 
-    /** Hardcoded ELS endpoint. Callers do not need to set it. */
-    public static final String DEFAULT_ENDPOINT = "https://api.insoweb.ru/els";
+    static final String DEFAULT_ENDPOINT = "https://api.insoweb.ru/els";
 
-    /**
-     * Resolves the endpoint: always {@link #DEFAULT_ENDPOINT}. Internal
-     * (undocumented) override via system property {@code els.endpoint} or env
-     * {@code ELS_ENDPOINT} — for tests and self-hosted installs only, not part
-     * of the public API.
-     */
+    // Internal override via system property `els.endpoint` or env `ELS_ENDPOINT`
+    // (tests / self-hosted only).
     static String resolveEndpoint() {
         String prop = System.getProperty("els.endpoint");
         if (prop != null && !prop.trim().isEmpty()) return prop;
@@ -39,7 +32,7 @@ public final class ElsOptions {
 
     // --- Required ---
     private final String apiKey;
-    // Endpoint is hardcoded (see DEFAULT_ENDPOINT); kept internal for transport.
+    // Internal-only; resolved from DEFAULT_ENDPOINT for the transport.
     private final String endpoint;
 
     // --- Identity ---
@@ -117,7 +110,7 @@ public final class ElsOptions {
         this.autoFlushOnExit = b.autoFlushOnExit;
     }
 
-    public String endpoint() { return endpoint; }
+    String endpoint() { return endpoint; } // package-private: internal transport only
     public String apiKey() { return apiKey; }
     public String appSlug() { return appSlug; }
     public String deploymentEnv() { return deploymentEnv; }
@@ -313,7 +306,7 @@ public final class ElsOptions {
         private Writer debugWriter;
         private boolean autoFlushOnExit = true;
 
-        public Builder endpoint(String v) { this.endpoint = v; return this; }
+        Builder endpoint(String v) { this.endpoint = v; return this; } // package-private: internal/tests only
         public Builder apiKey(String v) { this.apiKey = v; return this; }
         public Builder appSlug(String v) { this.appSlug = v; return this; }
         public Builder deploymentEnv(String v) { this.deploymentEnv = v; return this; }

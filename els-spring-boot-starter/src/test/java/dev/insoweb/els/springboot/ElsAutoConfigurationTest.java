@@ -26,7 +26,6 @@ class ElsAutoConfigurationTest {
     void loadsElsClientWhenRequiredPropertiesProvided() {
         basicRunner
                 .withPropertyValues(
-                        "els.endpoint=https://els.example",
                         "els.api-key=k",
                         "els.app-slug=demo",
                         "els.auto-flush-on-exit=false")
@@ -37,7 +36,6 @@ class ElsAutoConfigurationTest {
     void registersExceptionResolverInWebContext() {
         webRunner
                 .withPropertyValues(
-                        "els.endpoint=https://els.example",
                         "els.api-key=k",
                         "els.auto-flush-on-exit=false")
                 .run(ctx -> {
@@ -50,7 +48,6 @@ class ElsAutoConfigurationTest {
     void disablesExceptionResolverWhenSwitchOff() {
         webRunner
                 .withPropertyValues(
-                        "els.endpoint=https://els.example",
                         "els.api-key=k",
                         "els.auto-flush-on-exit=false",
                         "els.middleware.enabled=false")
@@ -62,7 +59,6 @@ class ElsAutoConfigurationTest {
         basicRunner
                 .withConfiguration(AutoConfigurations.of(HealthContributorAutoConfiguration.class))
                 .withPropertyValues(
-                        "els.endpoint=https://els.example",
                         "els.api-key=k",
                         "els.auto-flush-on-exit=false")
                 .run(ctx -> assertThat(ctx).hasBean("elsHealthIndicator"));

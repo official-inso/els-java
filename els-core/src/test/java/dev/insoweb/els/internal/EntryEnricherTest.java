@@ -17,7 +17,7 @@ class EntryEnricherTest {
 
     private static EntryEnricher createEnricher(UserContext user, ElsOptions options) {
         ElsOptions normalized = (options != null ? options
-                : ElsOptions.builder().endpoint("https://x").apiKey("k").appSlug("svc").deploymentEnv("DEV").build()
+                : ElsOptions.builder().apiKey("k").appSlug("svc").deploymentEnv("DEV").build()
         ).normalize();
         return new EntryEnricher(normalized, () -> "session-1", () -> user);
     }
@@ -100,7 +100,7 @@ class EntryEnricherTest {
 
     @Test
     void emptyUrlWithoutAppSlugFallsBackToUnknown() {
-        ElsOptions opts = ElsOptions.builder().endpoint("https://x").apiKey("k").build();
+        ElsOptions opts = ElsOptions.builder().apiKey("k").build();
         EntryEnricher e = createEnricher(null, opts);
         ErrorEntry result = e.apply(ErrorEntry.builder().message("m").build(), null);
         assertThat(result.url()).isEqualTo("unknown");

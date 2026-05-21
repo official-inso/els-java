@@ -31,7 +31,6 @@ dependencies {
 
 ```yaml
 els:
-  endpoint: https://api.insoweb.ru/els
   api-key: ${ELS_API_KEY:}
   app-slug: my-service
   min-level: warning
@@ -91,7 +90,6 @@ dependencies {
 
 ```yaml
 els:
-  endpoint: https://api.insoweb.ru/els
   api-key: ${ELS_API_KEY:}
   app-slug: my-service
   min-level: warning

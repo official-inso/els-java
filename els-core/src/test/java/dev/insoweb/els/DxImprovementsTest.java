@@ -29,12 +29,14 @@ class DxImprovementsTest {
     void setUp() {
         server = new WireMockServer(wireMockConfig().dynamicPort());
         server.start();
+        System.setProperty("els.endpoint", server.baseUrl());
         server.stubFor(post(urlEqualTo("/errors/batch")).willReturn(aResponse().withStatus(200)));
         server.stubFor(post(urlEqualTo("/errors")).willReturn(aResponse().withStatus(200)));
     }
 
     @AfterEach
     void tearDown() {
+        System.clearProperty("els.endpoint");
         server.stop();
         // Make sure no ambient client leaks across tests.
         Els.close();
@@ -86,7 +88,7 @@ class DxImprovementsTest {
     @Test
     void elsClient_clearUserIsEquivalentToSetUserNull() {
         try (ElsClient client = ElsClient.builder()
-                .endpoint(server.baseUrl()).apiKey("k").build()) {
+                .apiKey("k").build()) {
             client.setUser(UserContext.builder().id("u1").build());
             assertThat(client.user()).isNotNull();
             client.clearUser();
@@ -100,7 +102,7 @@ class DxImprovementsTest {
         server.stubFor(post(urlEqualTo("/errors")).willReturn(aResponse().withStatus(200)));
         server.stubFor(post(urlEqualTo("/errors/batch")).willReturn(aResponse().withStatus(200)));
         try (ElsClient client = ElsClient.builder()
-                .endpoint(server.baseUrl()).apiKey("k").build()) {
+                .apiKey("k").build()) {
 
             // These methods are default in the interface; the test verifies
             // they don't throw and exercise the underlying async path.
@@ -118,7 +120,7 @@ class DxImprovementsTest {
         server.stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlEqualTo("/health"))
                 .willReturn(aResponse().withStatus(503)));
         try (ElsClient client = ElsClient.builder()
-                .endpoint(server.baseUrl()).apiKey("k").maxRetries(0).build()) {
+                .apiKey("k").maxRetries(0).build()) {
             ElsHealthResult result = client.tryHealth();
             assertThat(result.healthy()).isFalse();
             assertThat(result.statusCode()).isEqualTo(503);

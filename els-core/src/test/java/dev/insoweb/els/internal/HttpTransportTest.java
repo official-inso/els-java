@@ -34,7 +34,7 @@ class HttpTransportTest {
     void setUp() {
         server = new WireMockServer(wireMockConfig().dynamicPort());
         server.start();
-        debug = new DebugLog(ElsOptions.builder().endpoint("https://x").apiKey("k").build());
+        debug = new DebugLog(ElsOptions.builder().apiKey("k").build());
     }
 
     @AfterEach
@@ -44,7 +44,6 @@ class HttpTransportTest {
 
     private HttpTransport buildTransport(int maxRetries, ElsAuthScheme scheme) {
         ElsOptions opts = ElsOptions.builder()
-                .endpoint(server.baseUrl())
                 .apiKey("k_secret")
                 .maxRetries(maxRetries)
                 .retryBaseDelay(Duration.ofMillis(20))
@@ -52,7 +51,7 @@ class HttpTransportTest {
                 .authScheme(scheme)
                 .build()
                 .normalize();
-        return new HttpTransport(opts, debug);
+        return new HttpTransport(opts, server.baseUrl(), debug);
     }
 
     @Test

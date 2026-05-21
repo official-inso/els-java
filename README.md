@@ -78,7 +78,6 @@ dependencies {
 
 ```java
 try (ElsClient client = ElsClient.builder()
-        .endpoint("https://api.insoweb.ru/els")
         .apiKey(System.getenv("ELS_API_KEY"))
         .appSlug("my-service")
         .deploymentEnv("PRODUCTION")
@@ -100,7 +99,6 @@ try (ElsClient client = ElsClient.builder()
 
 ```yaml
 els:
-  endpoint: https://api.insoweb.ru/els
   api-key: ${ELS_API_KEY:}
   app-slug: my-service
   min-level: warning
@@ -220,7 +218,6 @@ import ch.qos.logback.classic.Logger;
 import org.slf4j.LoggerFactory;
 
 ElsClient client = ElsClient.builder()
-    .endpoint("https://api.insoweb.ru/els")
     .apiKey(System.getenv("ELS_API_KEY"))
     .appSlug("my-service")
     .build();
@@ -364,7 +361,6 @@ import com.inso.els.ElsLevel;
 import com.inso.els.UserContext;
 
 ElsClient client = ElsClient.builder()
-    .endpoint("https://api.insoweb.ru/els")
     .apiKey(System.getenv("ELS_API_KEY"))
     .appSlug("my-service")
     .deploymentEnv("PRODUCTION")
@@ -378,7 +374,7 @@ client.captureMessage("payment timeout", ElsLevel.WARNING, "/api/pay");
 
 | Sentry | ELS | Notes |
 |---|---|---|
-| `Dsn` | `endpoint` + `apiKey` + `appSlug` | Three explicit fields |
+| `Dsn` | `apiKey` + `appSlug` | Three explicit fields |
 | `setEnvironment` | `deploymentEnv` | Fixed enum |
 | `setRelease` | `appVersion` | Any string ≤128 chars |
 | `captureException(ex)` | `client.captureError(ex)` | |

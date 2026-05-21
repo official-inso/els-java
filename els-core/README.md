@@ -28,7 +28,6 @@ dependencies {
 
 ```java
 try (ElsClient client = ElsClient.builder()
-        .endpoint("https://api.insoweb.ru/els")
         .apiKey("your-api-key")
         .appSlug("my-service")
         .build()) {
@@ -81,7 +80,6 @@ dependencies {
 
 ```java
 try (ElsClient client = ElsClient.builder()
-        .endpoint("https://api.insoweb.ru/els")
         .apiKey("ваш-api-ключ")
         .appSlug("my-service")
         .build()) {

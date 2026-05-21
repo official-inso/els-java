@@ -30,11 +30,10 @@ import java.util.Map;
  *
  * <p><b>Configuration via {@code logback.xml}</b> — when no {@code ElsClient}
  * is set programmatically, the appender bootstraps its own client from the
- * {@code endpoint}/{@code apiKey} setters and closes it on
+ * {@code apiKey}/{@code appSlug} setters and closes it on
  * {@link #stop()}:</p>
  * <pre>{@code
  * <appender name="ELS" class="dev.insoweb.els.slf4j.ElsAppender">
- *     <endpoint>https://api.insoweb.ru/els</endpoint>
  *     <apiKey>${ELS_API_KEY}</apiKey>
  *     <appSlug>my-service</appSlug>
  *     <minLevel>WARNING</minLevel>
@@ -49,7 +48,6 @@ public class ElsAppender extends AppenderBase<ILoggingEvent> {
     private ElsClient client;
     private boolean ownsClient;
 
-    private String endpoint;
     private String apiKey;
     private String appSlug;
     private String deploymentEnv;
@@ -81,7 +79,6 @@ public class ElsAppender extends AppenderBase<ILoggingEvent> {
         this.includeMdc = includeMdc;
     }
 
-    public void setEndpoint(String endpoint) { this.endpoint = endpoint; }
     public void setApiKey(String apiKey) { this.apiKey = apiKey; }
     public void setAppSlug(String appSlug) { this.appSlug = appSlug; }
     public void setDeploymentEnv(String deploymentEnv) { this.deploymentEnv = deploymentEnv; }
@@ -91,14 +88,13 @@ public class ElsAppender extends AppenderBase<ILoggingEvent> {
     @Override
     public void start() {
         if (client == null) {
-            if (endpoint == null || endpoint.isBlank() || apiKey == null || apiKey.isBlank()) {
-                addError("ElsAppender: no ElsClient was set and endpoint/apiKey are not configured. "
-                        + "Either call setClient(...) programmatically or set <endpoint>/<apiKey> in logback.xml.");
+            if (apiKey == null || apiKey.isBlank()) {
+                addError("ElsAppender: no ElsClient was set and apiKey is not configured. "
+                        + "Either call setClient(...) programmatically or set <apiKey> in logback.xml.");
                 return;
             }
             try {
                 client = ElsClient.builder()
-                        .endpoint(endpoint)
                         .apiKey(apiKey)
                         .appSlug(appSlug)
                         .deploymentEnv(deploymentEnv)

@@ -7,7 +7,6 @@ import dev.insoweb.els.ElsLevel;
 public final class MinimalQuickstart {
     public static void main(String[] args) throws Exception {
         try (ElsClient client = ElsClient.builder()
-                .endpoint(envOr("ELS_ENDPOINT", "https://api.insoweb.ru/els"))
                 .apiKey(envOr("ELS_API_KEY", "ваш-api-ключ"))
                 .appSlug("quickstart")
                 .build()) {

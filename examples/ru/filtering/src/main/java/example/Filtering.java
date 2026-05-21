@@ -20,7 +20,6 @@ public final class Filtering {
 
     public static void main(String[] args) {
         ElsOptions options = ElsOptions.builder()
-                .endpoint(envOr("ELS_ENDPOINT", "https://api.insoweb.ru/els"))
                 .apiKey(envOr("ELS_API_KEY", "ваш-api-ключ"))
                 .appSlug("filtering-demo")
                 .minLevel(ElsLevel.WARNING)

@@ -171,7 +171,7 @@ public interface ElsClient extends AutoCloseable {
         return new ElsClientImpl(options);
     }
 
-    /** Fluent builder. Required: {@link Builder#apiKey(String)}. Endpoint is hardcoded. */
+    /** Fluent builder. Required: {@link Builder#apiKey(String)}. */
     static Builder builder() {
         return new Builder();
     }
@@ -181,7 +181,6 @@ public interface ElsClient extends AutoCloseable {
         private final ElsOptions.Builder optionsBuilder = ElsOptions.builder();
         private ElsOptions options;
 
-        public Builder endpoint(String v) { optionsBuilder.endpoint(v); return this; }
         public Builder apiKey(String v) { optionsBuilder.apiKey(v); return this; }
         public Builder appSlug(String v) { optionsBuilder.appSlug(v); return this; }
         public Builder deploymentEnv(String v) { optionsBuilder.deploymentEnv(v); return this; }
